@@ -294,6 +294,10 @@ function currentEngrText(){
 var genTimer = null;
 function scheduleGenerate(){
   clearTimeout(genTimer);
+  if (state.tab === 'import'){
+    if ($('importRepost') && $('importRepost').checked && state.importCode) importProgram(true);
+    return;
+  }
   if (state.tab === 'image'){
     if (state.image) genTimer = setTimeout(generateImage, 280);
     return;
@@ -1041,6 +1045,7 @@ function draw3DLegend(scene){
   legend.innerHTML =
     '<span><i class="grad3d"></i><span class="nm">рез · ' + esc(ztxt) + '</span></span>' +
     '<span><i style="background:#38bdf8"></i><span class="nm">быстрый ход</span></span>' +
+    '<span><i style="background:#ffbe82"></i><span class="nm">подача Z</span></span>' +
     '<span><span class="nm">ЛКМ — вращать · колесо — масштаб</span></span>';
 }
 
@@ -1163,7 +1168,7 @@ function drawPreview3D(){
   drawStock3D(ctx, scene, view, project);
 
   // Тонкий каркас всех сегментов, включая вертикальные подводы и перемычки.
-  ctx.strokeStyle = 'rgba(214,220,240,.50)';
+  ctx.strokeStyle = 'rgba(214,220,240,.38)';
   ctx.lineWidth = 1.0;
   ctx.beginPath();
   scene.segments.forEach(function(s){
@@ -1215,8 +1220,8 @@ function drawPreview3D(){
     ctx.stroke();
   }
   if (plunges.length){
-    ctx.strokeStyle = 'rgba(205,215,235,.85)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255,190,130,.95)';
+    ctx.lineWidth = 1.35;
     ctx.beginPath();
     for (var pz = 0; pz < plunges.length; pz++){
       ctx.moveTo(plunges[pz][0][0], plunges[pz][0][1]);
@@ -1236,18 +1241,6 @@ function drawPreview3D(){
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  // Финальный каркас поверх цветных слоёв: вертикальные стойки и перемычки не теряются.
-  ctx.strokeStyle = 'rgba(235,240,255,.72)';
-  ctx.lineWidth = 1.1;
-  ctx.setLineDash([]);
-  ctx.beginPath();
-  scene.segments.forEach(function(s){
-    var p1 = project(s.a), p2 = project(s.b);
-    ctx.moveTo(p1[0], p1[1]);
-    ctx.lineTo(p2[0], p2[1]);
-  });
-  ctx.stroke();
-
   drawAxes3D(ctx, scene, project);
   ctx.fillStyle = 'rgba(160,160,180,.6)';
   ctx.font = '10px system-ui';
@@ -1407,8 +1400,8 @@ function toggleCustomPost(){
   if ($('customPost')) $('customPost').style.display = isCustom ? 'block' : 'none';
   if ($('postHint')){
     $('postHint').textContent = isCustom
-      ? 'Custom: шапка, подвал, %, N-строки. WCS, формат дуг и точность действуют на все контроллеры.'
-      : 'WCS, формат дуг и точность действуют на все контроллеры. Шапка/подвал и N-строки — в режиме Custom.';
+      ? 'Custom: шапка, подвал, %, N-строки. WCS, формат дуг и точность применяются к генерации.'
+      : 'WCS, формат дуг и точность применяются к генерации. Импортированный код проверяется по выбранному посту и не переписывается.';
   }
 }
 
@@ -1995,12 +1988,44 @@ function clearOutput(owner){
 }
 
 function importProgram(silent){
-  var code = $('importCode').value;
+  var sourceCode = $('importCode').value;
+  var code = sourceCode;
   if (!code.trim()){ setImportInfo('err', '⚠ Вставьте G-код для проверки.'); return; }
   var st = parseProgram(code);
   if (!st.moves.length){ setImportInfo('err', '⚠ Не найдено движений G0/G1/G2/G3 с координатами.'); return; }
+  var reposted = false;
+  if ($('importRepost') && $('importRepost').checked){
+    var p = readParams();
+    var meta = {
+      title: 'ИМПОРТ',
+      controller: p.controller,
+      wcs: p.wcs,
+      arcMode: p.arcMode,
+      decimals: p.decimals,
+      useM6: p.useM6,
+      toolNumber: p.toolNum,
+      coolant: p.coolant,
+      spindle: p.spindle,
+      toolD: p.toolD,
+      asciiComments: p.asciiComments,
+      returnHome: p.returnHome,
+      customHeader: p.customHeader,
+      customFooter: p.customFooter,
+      percent: p.percent,
+      lineNumbers: p.lineNumbers,
+      safeZ: p.safeZ,
+      feed: p.F
+    };
+    try {
+      code = emitProgram(st.moves, meta, {});
+      reposted = true;
+    } catch (err) {
+      setImportInfo('err', '⚠ Не удалось применить постпроцессор: ' + err.message);
+      return;
+    }
+  }
   var pr = present(code, {moves: st.moves, owner: 'импорт', blank: {enabled:false}});
-  state.importCode = code;
+  state.importCode = sourceCode;
   state.lastScene = null;
   state.programSource = 'import';
   var b = st.bounds || {minX:0, minY:0, maxX:0, maxY:0};
@@ -2010,6 +2035,7 @@ function importProgram(silent){
     '⏱ ≈ ' + formatTime(pr.est.totalSec) + ' · строк ' + st.lineCount;
   if (st.macroExpanded) html += '<br>🧩 Параметрическая программа раскрыта: #переменные и WHILE выполнены для предпросмотра.';
   if (st.cycleIssues.length) html += '<br>⚠ ' + esc(st.cycleIssues.slice(0,3).map(function(x){ return 'стр.' + x.line + ': ' + x.text; }).join('; '));
+  if (reposted) html += '<br>🛠 Применён постпроцессор: <b>' + esc(p.controller) + '</b>. Исходный текст остался в поле импорта.';
   if (st.arcIssues.length) html += '<br>❌ ' + esc(st.arcIssues.slice(0,3).map(function(x){ return 'стр.' + x.line + ': ' + x.text; }).join('; '));
   if (!silent) setImportInfo(pr.res.ok ? (pr.res.warnings ? 'warn' : 'ok') : 'err', html);
 }
@@ -2733,6 +2759,9 @@ function initCommonEvents(){
     scheduleManualCheck();
   });
   $('validateBtn').addEventListener('click', manualCheckNow);
+  if ($('importRepost')) $('importRepost').addEventListener('change', function(){
+    if (state.tab === 'import' && state.importCode) importProgram(false);
+  });
   $('regenBtn').addEventListener('click', regenerateCurrent);
   document.addEventListener('keydown', function(e){
     if (!(e.ctrlKey || e.metaKey)) return;
