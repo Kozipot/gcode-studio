@@ -293,8 +293,18 @@ function currentEngrText(){
 /* ---------------------------------------------------------------- генерация */
 var genTimer = null;
 function scheduleGenerate(){
-  if (state.tab !== 'engrave' && state.tab !== 'scene') return;
   clearTimeout(genTimer);
+  if (state.tab === 'image'){
+    if (state.image) genTimer = setTimeout(generateImage, 280);
+    return;
+  }
+  if (state.tab === 'threads'){
+    if (state.thread && state.thread[state.threadTab]) {
+      genTimer = setTimeout(function(){ makeThreadProgram(state.threadTab, true); }, 280);
+    }
+    return;
+  }
+  if (state.tab !== 'engrave' && state.tab !== 'scene') return;
   genTimer = setTimeout(generate, 280);
 }
 
