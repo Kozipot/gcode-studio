@@ -1151,6 +1151,30 @@ function drawPreview3D(){
   function project(p){ return project3D(p, view); }
   drawGrid3D(ctx, scene, view, project);
   drawStock3D(ctx, scene, view, project);
+
+  // Тонкий каркас всех сегментов, включая вертикальные подводы и перемычки.
+  ctx.strokeStyle = 'rgba(214,220,240,.50)';
+  ctx.lineWidth = 1.0;
+  ctx.beginPath();
+  scene.segments.forEach(function(s){
+    var p1 = project(s.a), p2 = project(s.b);
+    ctx.moveTo(p1[0], p1[1]);
+    ctx.lineTo(p2[0], p2[1]);
+  });
+  ctx.stroke();
+
+  // Отдельно подсвечиваем вертикальные участки: стойки ножек и подводы.
+  ctx.strokeStyle = 'rgba(225,235,255,.90)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  scene.segments.forEach(function(s){
+    if (Math.abs(s.a[0] - s.b[0]) > 1e-9 || Math.abs(s.a[1] - s.b[1]) > 1e-9) return;
+    var p1 = project(s.a), p2 = project(s.b);
+    ctx.moveTo(p1[0], p1[1]);
+    ctx.lineTo(p2[0], p2[1]);
+  });
+  ctx.stroke();
+
   var zMin = Infinity, zMax = -Infinity;
   scene.segments.forEach(function(s){
     if (s.cut){
@@ -1181,8 +1205,8 @@ function drawPreview3D(){
     ctx.stroke();
   }
   if (plunges.length){
-    ctx.strokeStyle = 'rgba(150,150,170,.35)';
-    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = 'rgba(205,215,235,.85)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     for (var pz = 0; pz < plunges.length; pz++){
       ctx.moveTo(plunges[pz][0][0], plunges[pz][0][1]);
@@ -1202,6 +1226,18 @@ function drawPreview3D(){
     ctx.stroke();
     ctx.setLineDash([]);
   }
+  // Финальный каркас поверх цветных слоёв: вертикальные стойки и перемычки не теряются.
+  ctx.strokeStyle = 'rgba(235,240,255,.72)';
+  ctx.lineWidth = 1.1;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  scene.segments.forEach(function(s){
+    var p1 = project(s.a), p2 = project(s.b);
+    ctx.moveTo(p1[0], p1[1]);
+    ctx.lineTo(p2[0], p2[1]);
+  });
+  ctx.stroke();
+
   drawAxes3D(ctx, scene, project);
   ctx.fillStyle = 'rgba(160,160,180,.6)';
   ctx.font = '10px system-ui';
@@ -1336,6 +1372,24 @@ function renderToolList(){
       '<div><label>Fz, мм/мин' + tip('Подача врезания этого инструмента.') + '</label><input type="number" data-tf="fz" value="' + esc(t.fz) + '" step="10"></div>' +
       '</div></div>';
   }).join('');
+}
+
+function applyPostPreset(ctrl){
+  var presets = {
+    universal: {wcs:'', arcMode:'ij', decimals:3, useM6:false, ascii:false},
+    grbl:      {wcs:'G54', arcMode:'ij', decimals:3, useM6:false, ascii:true},
+    mach3:     {wcs:'G54', arcMode:'ij', decimals:3, useM6:true, ascii:false},
+    linuxcnc:  {wcs:'G54', arcMode:'ij', decimals:3, useM6:true, ascii:false},
+    fanuc:     {wcs:'G54', arcMode:'ij', decimals:3, useM6:true, ascii:true}
+  };
+  var p = presets[ctrl];
+  if (!p) { toggleCustomPost(); return; }
+  if ($('wcs')) $('wcs').value = p.wcs;
+  if ($('arcMode')) $('arcMode').value = p.arcMode;
+  if ($('decimals')) $('decimals').value = p.decimals;
+  if ($('useM6')) $('useM6').checked = p.useM6;
+  if ($('asciiComments')) $('asciiComments').checked = p.ascii;
+  toggleCustomPost();
 }
 
 function toggleCustomPost(){
@@ -2428,7 +2482,7 @@ function onMainInput(e){
   if (id.indexOf('blank') === 0) syncBlank();
   if (id === 'controller'){
     var ctrl = e.target.value;
-    $('asciiComments').checked = (ctrl === 'grbl' || ctrl === 'fanuc');
+    applyPostPreset(ctrl);
     $('ctrlHint').textContent = {
       universal: 'Нейтральный синтаксис: без %, комментарии в скобках, номера строк не добавляются.',
       grbl: 'GRBL: без %, комментарии транслитерируются в латиницу. M6 не поддерживается.',

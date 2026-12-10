@@ -897,17 +897,7 @@ G1 X#100 Y#101 F500</pre>
             <div class="field"><label for="stepover">Шаг растра, мм</label><input id="stepover" type="number" value="1.2" min="0.1" step="0.1"></div>
             <div class="field"><label for="ramp">Плавный вход, мм</label><input id="ramp" type="number" value="0" min="0" step="0.5"></div>
             <div class="field"><label for="minZ">Лимит Z (мин.), мм</label><input id="minZ" type="number" value="-25" step="0.5"></div>
-            <div class="field"><label for="controller">Контроллер</label>
-              <select id="controller">
-                <option value="universal">Universal (нейтральный)</option>
-                <option value="grbl">GRBL (Candle, UGS)</option>
-                <option value="mach3">Mach3 / Mach4</option>
-                <option value="linuxcnc">LinuxCNC</option>
-                <option value="fanuc">Fanuc / Haas</option>
-                <option value="custom">Custom (свой постпроцессор)</option>
-              </select>
-            </div>
-          </div>
+</div>
           <div class="fields" style="margin-top:9px">
             <div class="field check"><label for="coolant"><input type="checkbox" id="coolant"> СОЖ: M8 / M9</label></div>
             <div class="field check"><label for="asciiComments"><input type="checkbox" id="asciiComments"> Комментарии латиницей</label></div>
@@ -920,6 +910,19 @@ G1 X#100 Y#101 F500</pre>
         <details class="post-panel" id="postPanel">
           <summary>⚙ Постпроцессор: WCS, дуги, M6, шапка и подвал</summary>
           <div class="post-body">
+            <div class="fields">
+              <div class="field" style="grid-column:1/-1">
+                <label for="controller">Постпроцессор / контроллер</label>
+                <select id="controller">
+                  <option value="universal">Universal (нейтральный)</option>
+                  <option value="grbl">GRBL (Candle, UGS)</option>
+                  <option value="mach3">Mach3 / Mach4</option>
+                  <option value="linuxcnc">LinuxCNC</option>
+                  <option value="fanuc">Fanuc / Haas</option>
+                  <option value="custom">Custom (свой постпроцессор)</option>
+                </select>
+              </div>
+            </div>
             <div class="fields">
               <div class="field">
                 <label for="wcs">Рабочая система</label>
