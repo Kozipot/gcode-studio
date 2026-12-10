@@ -94,6 +94,7 @@ var TIPS = {
   arrDy: 'Шаг копий по Y, мм.',
   minZ: 'Ниже этого Z валидатор считает рез опасным и блокирует скачивание. Ставьте с запасом от толщины заготовки.',
   controller: 'Постпроцессор: проценты, номера строк и формат комментариев под выбранный контроллер.',
+  importRepost: 'Пересобрать импортированный G-код под выбранный постпроцессор: %, O-номер, N-строки, M6/G43. Исходный текст остаётся в поле импорта; макросы и комментарии при пересборке раскрываются.',
   wcs: 'Рабочая система координат G54–G59, которая будет вставлена после G90. «Не указывать» — оставить текущую на станке.',
   arcMode: 'I/J — дуга задаётся центром, R — радиусом. R удобнее для ручной правки, I/J надёжнее для полных окружностей.',
   decimals: 'Сколько знаков после запятой выводить в координатах. Для станков с дискретностью 0,001 обычно 3.',
@@ -1387,8 +1388,8 @@ function applyPostPreset(ctrl){
   };
   var p = presets[ctrl];
   if (!p) { toggleCustomPost(); return; }
-  if ($('wcs')) $('wcs').value = p.wcs;
-  if ($('arcMode')) $('arcMode').value = p.arcMode;
+  if ($('wcs')) selectOption($('wcs'), p.wcs);
+  if ($('arcMode')) selectOption($('arcMode'), p.arcMode);
   if ($('decimals')) $('decimals').value = p.decimals;
   if ($('useM6')) $('useM6').checked = p.useM6;
   if ($('asciiComments')) $('asciiComments').checked = p.ascii;
@@ -3194,7 +3195,10 @@ function init(){
   calcThread('tExt');
   calcMaterial();
   toggleCustomPost();
-  switchTab('engrave');
+  var startTab = '';
+  try { startTab = new URLSearchParams(window.location.search).get('tab') || ''; } catch (e) { startTab = ''; }
+  var allowedStartTabs = ['engrave','scene','image','threads','import','arc','param','ref'];
+  switchTab(allowedStartTabs.indexOf(startTab) >= 0 ? startTab : 'engrave');
   initHistory();
   if (saved) showToast('Проект восстановлен');
   else setSaveStatus('💾 автосохранение');
