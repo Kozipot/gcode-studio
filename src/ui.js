@@ -3199,6 +3199,17 @@ function init(){
   try { startTab = new URLSearchParams(window.location.search).get('tab') || ''; } catch (e) { startTab = ''; }
   var allowedStartTabs = ['engrave','scene','image','threads','import','arc','param','ref'];
   switchTab(allowedStartTabs.indexOf(startTab) >= 0 ? startTab : 'engrave');
+  if (window.location && window.location.protocol === 'file:'){
+    var homeLink = document.querySelector('.brand');
+    if (homeLink) homeLink.removeAttribute('href');
+    var dlLink = document.querySelector('.top-download');
+    if (dlLink){
+      dlLink.removeAttribute('href');
+      dlLink.removeAttribute('download');
+      dlLink.title = 'Офлайн-версия уже открыта';
+      dlLink.style.opacity = '0.55';
+    }
+  }
   initHistory();
   if (saved) showToast('Проект восстановлен');
   else setSaveStatus('💾 автосохранение');
